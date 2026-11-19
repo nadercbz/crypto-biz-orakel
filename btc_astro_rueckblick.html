@@ -28,6 +28,9 @@
   .marke { margin:0 0 6px; font:700 18px/1 "Doto",ui-monospace,monospace; letter-spacing:.12em; text-transform:uppercase; color:#ffb35c; text-shadow:0 0 18px rgba(255,150,60,.35); }
   h1 { font-size:clamp(23px,2.6vw,34px); line-height:1.12; margin:0; font-weight:500; letter-spacing:-.025em; }
   details > summary { cursor:pointer; color:var(--mid); font-size:13px; list-style:none; display:inline-flex; align-items:center; gap:8px; min-height:36px; }
+  .stand-kopf { display:inline-flex; flex-wrap:wrap; gap:4px 10px; margin:0 0 10px; padding:5px 12px; border:1px solid var(--line); border-radius:99px; background:var(--card2); color:var(--mid); font-size:12.5px; font-variant-numeric:tabular-nums; }
+  .stand-kopf b { color:var(--text); font-weight:500; }
+  .stand-kopf .plus { color:#7ee2b8; } .stand-kopf .minus { color:#ff8fb3; }
   details > summary::-webkit-details-marker { display:none; }
   details > summary::after { content:"+"; display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; border:1px solid var(--line); font-size:14px; line-height:1; }
   details[open] > summary::after { content:"\2212"; }
@@ -193,7 +196,7 @@
 </nav>
 <main>
   <header class="kopfzeile">
-    <div class="titel"><p class="marke">Crypto Biz Orakel</p><h1>BTC Deutung gegen echten Kurs, 2010 bis 2031</h1></div>
+    <div class="titel"><p class="marke">Crypto Biz Orakel</p><p class="stand-kopf" id="standKopf"></p><h1>BTC Deutung gegen echten Kurs, 2010 bis 2031</h1></div>
     <details class="lesen"><summary>So liest du den Chart</summary><p class="sub">Orange ist der Mix aller angehakten Quellen, ihr Anteil steht direkt am Häkchen, wahlweise nach Korrelation, optimiert oder gleich. Die Regeln der Quellen selbst sind fest. Weiß gestrichelt ist der echte BTC Tagesschlusskurs vom ersten Marktpreis am 18.07.2010 bis heute. Blasses Orange rechts der Heute Linie ist die Rechnung nach vorn bis November 2031. Beide als Index, Start 100.</p></details>
   </header>
 
@@ -264,6 +267,11 @@ document.write('<script src="' + TAB + '_astro_rueckblick_daten.js?' + Date.now(
 const START_JAHR = KURSE[0][0].slice(0, 4), FMT0 = KURSE[0][0].split('-').reverse().join('.');
 document.querySelector(`[data-tab="${TAB}"]`).setAttribute('aria-current', 'page');
 document.getElementById('stand').textContent = KURSE.at(-1)[0].split('-').reverse().join('.');
+{ // Stand oben: letzter voller Tag, Kurs, Veränderung 30 Tage
+  const [d, v] = KURSE.at(-1), vor = KURSE[Math.max(0, KURSE.length - 31)][1], ch = (v / vor - 1) * 100;
+  const zahl = x => x.toLocaleString('de-DE', {maximumFractionDigits: x < 100 ? 2 : 0});
+  document.getElementById('standKopf').innerHTML = `<span>Daten bis <b>${d.split('-').reverse().join('.')}</b></span><span>${COIN} <b>${zahl(v)} $</b></span><span>30 Tage <b class="${ch >= 0 ? 'plus' : 'minus'}">${(ch >= 0 ? '+' : '') + ch.toLocaleString('de-DE', {maximumFractionDigits: 1})} %</b></span>`;
+}
 document.title = document.title.replace('BTC', COIN).replace('2010', START_JAHR);
 for (const el of document.querySelectorAll('h1, .sub, .rang h2, th, .fuss')) el.innerHTML = el.innerHTML.replace(/\bBTC\b/g, COIN).replace('2010 bis 2031', START_JAHR + ' bis 2031').replace('18.07.2010', FMT0);
 document.getElementById('chart').setAttribute('aria-label', document.getElementById('chart').getAttribute('aria-label').replace('BTC', COIN));
