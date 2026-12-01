@@ -1731,6 +1731,13 @@
 "t": "Erdbeben",
 "k": "down",
 "quelle": "https://earthquake.usgs.gov/earthquakes/search/"
+},
+{
+"d": "2026-12-01",
+"n": "Erdbeben Stärke 7,4",
+"t": "Erdbeben",
+"k": "down",
+"quelle": "https://earthquake.usgs.gov/earthquakes/search/"
 }
 ]
 }
