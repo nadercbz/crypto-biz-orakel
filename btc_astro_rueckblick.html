@@ -29,6 +29,9 @@
   h1 { font-size:clamp(23px,2.6vw,34px); line-height:1.12; margin:0; font-weight:500; letter-spacing:-.025em; }
   details > summary { cursor:pointer; color:var(--mid); font-size:13px; list-style:none; display:inline-flex; align-items:center; gap:8px; min-height:36px; }
   .stand-kopf { display:inline-flex; flex-wrap:wrap; gap:4px 10px; margin:0 0 10px; padding:5px 12px; border:1px solid var(--line); border-radius:99px; background:var(--card2); color:var(--mid); font-size:12.5px; font-variant-numeric:tabular-nums; }
+  .punkt { display:inline-block; width:11px; height:11px; border-radius:50%; vertical-align:middle; }
+  .punkt.gut { background:#5ef2c2; box-shadow:0 0 6px #5ef2c288; } .punkt.schlecht { background:#ff5f9e; box-shadow:0 0 6px #ff5f9e88; }
+  .punkt.vorl { opacity:.45; outline:1px dashed currentColor; outline-offset:2px; }
   .stand-kopf b { color:var(--text); font-weight:500; }
   .stand-kopf .plus { color:#7ee2b8; } .stand-kopf .minus { color:#ff8fb3; }
   details > summary::-webkit-details-marker { display:none; }
@@ -236,7 +239,7 @@
       <p>Steigt die Signallinie über 30 Tage, heißt das kaufen, fällt sie, heißt das verkaufen, mindestens 30 Tage Abstand. Die Anteile dafür stammen je Jahr nur aus den Jahren davor. Ausführung am Folgetag zum Schlusskurs, 0,1 % Gebühr je Handel. Die Prozentzahl vor dem Signal ist seine Stärke: wie kräftig die Ereignisse, die an dem Tag schon feststanden (Astro, Kalender, Halving), in den 30 Tagen danach in Signalrichtung schieben, verglichen mit allen Tagen bis heute. 100 % heißt kaum je so stark, 0 % heißt, sie zeigen nicht in diese Richtung. Mit allen Quellen lagen starke Signale ab 50 % bisher öfter richtig, aber das waren nur 11 Fälle, fast alles Käufe, und es ist nicht vom Zufall zu unterscheiden. Fahr über ein Signal, dann siehst du die Ereignisse dahinter. Reine Rechnung, keine Finanzberatung.</p>
       <p id="sigdetail"></p>
       <div class="scroll"><table>
-        <thead><tr><th>Datum</th><th>Signal</th><th>BTC</th><th>Ergebnis des Trades</th></tr></thead>
+        <thead><tr><th>Datum</th><th>Signal</th><th>BTC</th><th>Ergebnis des Trades</th><th title="Grün: Kurs lief bis zum nächsten Signal in Signalrichtung. Rot: dagegen. Halb durchsichtig: vorläufig.">Treffer</th></tr></thead>
         <tbody id="signalzeilen"></tbody>
       </table></div>
     </div>
@@ -429,6 +432,9 @@ function signale(a) {
     else if (offen !== null) { x.ergebnis = (k / offen - .002 / 1 - 1) * 100; zu++; if (x.ergebnis > 0) gewinn++; offen = null; }
     x.preis = k;
   });
+  // Treffer: Kauf richtig, wenn der Kurs beim nächsten Signal höher ist, Verkauf richtig, wenn er tiefer ist. Das jüngste Signal misst sich vorläufig am letzten Kurs.
+  const mitPreis = liste.filter(x => x.preis !== undefined);
+  mitPreis.forEach((x, j) => { const n = mitPreis[j + 1], ref = n ? n.preis : REIHE[NP - 1].p; x.erfolg = x.kauf ? ref > x.preis : ref < x.preis; x.vorlaeufig = !n; x.bewegung = (ref / x.preis - 1) * 100; });
   const vorbei = liste.filter(x => x.i < NP), letztes = vorbei[vorbei.length - 1], nachstes = liste.find(x => x.i >= NP);
   return {liste, e22, eAlle, h22: halten(I22), hAlle: halten(1), z22: schnitt(z22), zAlle: schnitt(zAlle), p22: z22.filter(v => v >= e22).length / z22.length, pAlle: zAlle.filter(v => v >= eAlle).length / zAlle.length, imMarkt, im22, gewinn, zu, letztes, nachstes};
 }
@@ -519,7 +525,7 @@ function zeigeSignale() {
   schliesseWarum();
   feld.innerHTML = S.liste.map((x, s) => [x, s]).reverse().map(([x, s]) => {
     const d = REIHE[x.i].d, z = x.i >= NP;
-    return `<tr style="cursor:default"><td class="datum">${fmt(d)}</td><td><button type="button" class="warumknopf" data-s="${s}" aria-expanded="false" aria-label="Signalstärke ${x.staerke} %, ${x.kauf ? 'Kaufen' : 'Verkaufen'}, Gründe anzeigen"><span class="st">${x.staerke} %</span><span class="sig" style="color:${x.kauf ? '#5ef2c2' : '#ff5f9e'}">${x.kauf ? '▲ Kaufen' : '▼ Verkaufen'}</span></button>${z ? ' <span class="aus">Rechnung</span>' : ''}</td><td class="echt">${z || x.preis === undefined ? '<span class="aus">offen</span>' : x.preis.toLocaleString('de-DE', {maximumFractionDigits: x.preis < 100 ? 2 : 0}) + ' $'}</td><td class="echt">${x.ergebnis === undefined ? '<span class="aus">kein</span>' : pz(x.ergebnis)}</td></tr>`;
+    return `<tr style="cursor:default"><td class="datum">${fmt(d)}</td><td><button type="button" class="warumknopf" data-s="${s}" aria-expanded="false" aria-label="Signalstärke ${x.staerke} %, ${x.kauf ? 'Kaufen' : 'Verkaufen'}, Gründe anzeigen"><span class="st">${x.staerke} %</span><span class="sig" style="color:${x.kauf ? '#5ef2c2' : '#ff5f9e'}">${x.kauf ? '▲ Kaufen' : '▼ Verkaufen'}</span></button>${z ? ' <span class="aus">Rechnung</span>' : ''}</td><td class="echt">${z || x.preis === undefined ? '<span class="aus">offen</span>' : x.preis.toLocaleString('de-DE', {maximumFractionDigits: x.preis < 100 ? 2 : 0}) + ' $'}</td><td class="echt">${x.ergebnis === undefined ? '<span class="aus">kein</span>' : pz(x.ergebnis)}</td><td class="treffer">${x.erfolg === undefined ? '<span class="aus">offen</span>' : `<span class="punkt ${x.erfolg ? 'gut' : 'schlecht'}${x.vorlaeufig ? ' vorl' : ''}" title="${x.erfolg ? 'Richtig' : 'Falsch'}${x.vorlaeufig ? ', vorläufig bis zum nächsten Signal' : ''}: Kurs danach ${pz(x.bewegung)}" aria-label="${x.erfolg ? 'Richtig' : 'Falsch'}${x.vorlaeufig ? ', vorläufig' : ''}"></span>`}</td></tr>`;
   }).join('');
   const L = S.letztes, N = S.nachstes;
   text.textContent = `Hypothetisch, nach aktueller Auswahl: letztes Signal ${L ? (L.kauf ? 'Kaufen' : 'Verkaufen') + ' am ' + fmt(REIHE[L.i].d) : 'keines'}.${N ? ` Nächstes gerechnetes Signal: ${N.kauf ? 'Kaufen' : 'Verkaufen'} am ${fmt(REIHE[N.i].d)}.` : ''} Keine Finanzberatung.`;
